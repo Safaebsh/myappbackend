@@ -7,10 +7,23 @@ const {
   deleteEvaluation
 } = require("../controllers/evaluationController");
 
-router.get("/", getAllEvaluations);
+const authMiddleware = require("../middleware/authMiddleware");
+const roleMiddleware = require("../middleware/roleMiddleware");
 
-router.post("/", createEvaluation);
+router.get("/", authMiddleware, getAllEvaluations);
 
-router.delete("/:id", deleteEvaluation);
+router.post(
+  "/",
+  authMiddleware,
+  roleMiddleware("enseignant", "admin"),
+  createEvaluation
+);
+
+router.delete(
+  "/:id",
+  authMiddleware,
+  roleMiddleware("admin"),
+  deleteEvaluation
+);
 
 module.exports = router;

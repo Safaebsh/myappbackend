@@ -1,5 +1,37 @@
 const asyncHandler = require("express-async-handler");
 const Project = require("../models/Project");
+
+/**
+ * @desc Valider ou refuser un projet
+ * @route PUT /api/projects/:id/validate
+ * @access Private (enseignant / admin)
+ */
+const validateProject = asyncHandler(async (req, res) => {
+  const { statut, noteFinale } = req.body;
+
+  const project = await Project.findById(req.params.id);
+
+  if (!project) {
+    return res.status(404).json({ message: "Projet introuvable" });
+  }
+
+  if (!["valide", "refuse"].includes(statut)) {
+    return res.status(400).json({ message: "Statut invalide" });
+  }
+
+  project.statut = statut;
+  project.dateValidation = new Date();
+  project.noteFinale = noteFinale ?? project.noteFinale;
+  project.encadrant = req.user.id;
+
+  await project.save();
+
+  res.status(200).json({
+    message: "Projet évalué avec succès",
+    project
+  });
+});
+
 /**
  * @desc Get all projects
  * @route GET /api/projects
@@ -118,4 +150,5 @@ module.exports = {
   createProject,
   updateProject,
   deleteProject,
+  validateProject,
 };
