@@ -6,6 +6,7 @@ const authRoutes = require("./routes/authRoutes");
 const projectRoutes = require("./routes/projectRoutes");
 const evaluationRoutes = require("./routes/evaluationRoutes");
 const portfolioRoutes = require("./routes/portfolioRoutes");
+const statsRoutes = require("./routes/statsRoutess");
 
 dotenv.config();
 connectDB();
@@ -18,6 +19,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/evaluations", evaluationRoutes);
 app.use("/api/portfolios", portfolioRoutes);
+app.use("/api/stats", statsRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend + MongoDB OK 🚀");
