@@ -4,10 +4,12 @@ const projectSchema = new mongoose.Schema({
   titre: {
     type: String,
     required: true,
+    trim: true,
   },
   description: {
     type: String,
     required: true,
+    trim: true,
   },
   dateDepot: {
     type: Date,
@@ -15,33 +17,34 @@ const projectSchema = new mongoose.Schema({
   },
   statut: {
     type: String,
-    enum: ["en_attente", "valide", "refuse"],
+    enum: ["en_attente", "valide", "refuse", "archive"],
     default: "en_attente",
   },
   fichier: {
     type: String,
+    default: "",
   },
-  technologies: [
-    {
-      type: String,
-    },
-  ],
+  technologies: {
+    type: [String],
+    default: [],
+  },
   dateValidation: {
     type: Date,
+    default: null,
   },
   noteFinale: {
     type: Number,
+    default: null,
   },
-
-  // relations
   etudiant: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
     required: true,
   },
-  enseignant: {
+  encadrant: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
+    default: null,
   },
 });
 

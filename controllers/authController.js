@@ -1,82 +1,102 @@
-
-const asynchandler = require("express-async-handler");
-const bcrypt =require("bcryptjs");
-
-const { 
-    User ,
-     validateLoginUser,
-      validateRegisterUser 
-    } = require("../models/User");
-
+const asyncHandler = require("express-async-handler");
+const bcrypt = require("bcryptjs");
+const User = require("../models/User");
 
 /**
- * @desc Register New User
- * @route /api/auth/register
- * @method POST
- * @access public
+ * @desc Register new user
+ * @route POST /api/auth/register
+ * @access Public
  */
+module.exports.register = asyncHandler(async (req, res) => {
+  const {
+    nom,
+    email,
+    motDePasse,
+    role,
+    niveau,
+    specialite,
+    competences,
+    grade,
+    departement
+  } = req.body;
 
-module.exports.register =asynchandler(async (req, res) => {
+  if (!nom || !email || !motDePasse) {
+    return res.status(400).json({
+      message: "nom, email et motDePasse sont obligatoires"
+    });
+  }
 
-const { error } = validateRegisterUser(req.body);
+  let user = await User.findOne({ email });
 
-if(error){
-    return res.status(400).json({message: error.details[0].message});
-}
+  if (user) {
+    return res.status(400).json({
+      message: "Cet utilisateur existe déjà"
+    });
+  }
 
-let user = await User.findOne({ email: req.body.email });
+  const salt = await bcrypt.genSalt(10);
+  const hashedPassword = await bcrypt.hash(motDePasse, salt);
 
-if(user){
-    return res.status(400).json({message :"this user already registered"});
-}
-//cacher mot de passe 
-const salt = await bcrypt.genSalt(10);
-req.body.password = await bcrypt.hash(req.body.password, salt);
+  user = new User({
+    nom,
+    email,
+    motDePasse: hashedPassword,
+    role,
+    niveau,
+    specialite,
+    competences,
+    grade,
+    departement
+  });
 
-user = new User({
-    email: req.body.email,
-    username: req.body.username,
-    password: req.body.password,
+  const result = await user.save();
+  const token = user.generateToken();
+
+  const { motDePasse: pwd, ...other } = result._doc;
+
+  res.status(201).json({
+    message: "Inscription réussie",
+    user: other,
+    token
+  });
 });
-console.log(user);
-
-const result = await user.save();
-const token = user.generateToken();
-
-const { password, ...other } = result._doc;
-res.status(201).json({ ...other, token });
-});
-
-
 
 /**
- * @desc Login User
- * @route /api/auth/Login
- * @method POST
- * @access public
+ * @desc Login user
+ * @route POST /api/auth/login
+ * @access Public
  */
+module.exports.login = asyncHandler(async (req, res) => {
+  const { email, motDePasse } = req.body;
 
-module.exports.login= asynchandler(async (req, res) => {
-const { error } = validateLoginUser(req.body);
+  if (!email || !motDePasse) {
+    return res.status(400).json({
+      message: "email et motDePasse sont obligatoires"
+    });
+  }
 
-if(error){
-    return res.status(400).json({message: error.details[0].message});
-}
+  const user = await User.findOne({ email });
 
+  if (!user) {
+    return res.status(400).json({
+      message: "Email ou mot de passe invalide"
+    });
+  }
 
-let user = await User.findOne({ email: req.body.email });
-if(!user){
-    return res.status(400).json({message :"invalid email or password"});
-}
+  const isPasswordMatch = await bcrypt.compare(motDePasse, user.motDePasse);
 
-//verifier  mot de passe 
-const isPasswordMatch = await bcrypt.compare(req.body.password,user.password);
-if(!isPasswordMatch){
-    return res.status(400).json({message :"invalid email or password "});
-}
+  if (!isPasswordMatch) {
+    return res.status(400).json({
+      message: "Email ou mot de passe invalide"
+    });
+  }
 
-const token = user.generateToken();
-const { password, ...other } = user._doc;
-res.status(200).json({ ...other, token });
+  const token = user.generateToken();
+  const { motDePasse: pwd, ...other } = user._doc;
+
+  res.status(200).json({
+    message: "Connexion réussie",
+    user: other,
+    token
+  });
 });
-

@@ -1,126 +1,121 @@
-const asynchandler = require("express-async-handler");
+const asyncHandler = require("express-async-handler");
 const Project = require("../models/Project");
-
 /**
- * @desc get all projects
- * @route /api/projects
- * @method GET
- * @access public
+ * @desc Get all projects
+ * @route GET /api/projects
+ * @access Public
  */
-const getAllProjects = asynchandler(async (req, res) => {
+const getAllProjects = asyncHandler(async (req, res) => {
+  const { statut } = req.query;
 
-    const { statut } = req.query;
+  let projects;
 
-    let projects;
+  if (statut) {
+    projects = await Project.find({ statut })
+      .populate("etudiant", "_id nom email")
+      .populate("encadrant", "_id nom email");
+  } else {
+    projects = await Project.find()
+      .populate("etudiant", "_id nom email")
+      .populate("encadrant", "_id nom email");
+  }
 
-    if (statut) {
-        projects = await Project.find({ statut })
-            .populate("etudiant", ["_id", "name", "email"])
-            .populate("enseignant", ["_id", "name", "email"]);
-    } else {
-        projects = await Project.find()
-            .populate("etudiant", ["_id", "name", "email"])
-            .populate("enseignant", ["_id", "name", "email"]);
-    }
-
-    res.status(200).json(projects);
+  res.status(200).json(projects);
 });
 
-
 /**
- * @desc get project by id
- * @route /api/projects/:id
- * @method GET
- * @access public
+ * @desc Get project by id
+ * @route GET /api/projects/:id
+ * @access Public
  */
-const getProjectById = asynchandler(async (req, res) => {
+const getProjectById = asyncHandler(async (req, res) => {
+  const project = await Project.findById(req.params.id)
+    .populate("etudiant", "_id nom email")
+    .populate("encadrant", "_id nom email");
 
-    const project = await Project.findById(req.params.id)
-        .populate("etudiant", ["_id", "name", "email"])
-        .populate("enseignant", ["_id", "name", "email"]);
+  if (!project) {
+    return res.status(404).json({ message: "Projet introuvable" });
+  }
 
-    if (project) {
-        res.status(200).json(project);
-    } else {
-        res.status(404).json({ message: "Project not found" });
-    }
+  res.status(200).json(project);
 });
 
-
 /**
- * @desc create new project
- * @route /api/projects
- * @method POST
- * @access private (student)
+ * @desc Create new project
+ * @route POST /api/projects
+ * @access Private
  */
-const createProject = asynchandler(async (req, res) => {
+const createProject = asyncHandler(async (req, res) => {
+  const { titre, description, fichier, technologies, etudiant, encadrant } = req.body;
 
-    const project = new Project({
-        titre: req.body.titre,
-        description: req.body.description,
-        fichier: req.body.fichier,
-        technologies: req.body.technologies,
-        etudiant: req.body.etudiant,
-        enseignant: req.body.enseignant,
+  if (!titre || !description || !etudiant) {
+    return res.status(400).json({
+      message: "titre, description et etudiant sont obligatoires",
     });
+  }
 
-    const result = await project.save();
-    res.status(201).json(result);
+  const project = new Project({
+    titre,
+    description,
+    fichier,
+    technologies,
+    etudiant,
+    encadrant,
+  });
+
+  const result = await project.save();
+  res.status(201).json(result);
 });
-
 
 /**
- * @desc update project
- * @route /api/projects/:id
- * @method PUT
- * @access private (admin / enseignant)
+ * @desc Update project
+ * @route PUT /api/projects/:id
+ * @access Private
  */
-const updateProject = asynchandler(async (req, res) => {
+const updateProject = asyncHandler(async (req, res) => {
+  const updatedProject = await Project.findByIdAndUpdate(
+    req.params.id,
+    {
+      titre: req.body.titre,
+      description: req.body.description,
+      statut: req.body.statut,
+      fichier: req.body.fichier,
+      technologies: req.body.technologies,
+      dateValidation: req.body.dateValidation,
+      noteFinale: req.body.noteFinale,
+      encadrant: req.body.encadrant,
+    },
+    { new: true, runValidators: true }
+  );
 
-    const updatedProject = await Project.findByIdAndUpdate(
-        req.params.id,
-        {
-            $set: {
-                titre: req.body.titre,
-                description: req.body.description,
-                statut: req.body.statut,
-                fichier: req.body.fichier,
-                technologies: req.body.technologies,
-                dateValidation: req.body.dateValidation,
-                noteFinale: req.body.noteFinale,
-                enseignant: req.body.enseignant,
-            }
-        },
-        { new: true }
-    );
+  if (!updatedProject) {
+    return res.status(404).json({ message: "Projet introuvable" });
+  }
 
-    res.status(200).json(updatedProject);
+  res.status(200).json(updatedProject);
 });
-
 
 /**
- * @desc delete project
- * @route /api/projects/:id
- * @method DELETE
- * @access private (admin)
+ * @desc Delete project
+ * @route DELETE /api/projects/:id
+ * @access Private
  */
-const deleteProject = asynchandler(async (req, res) => {
+const deleteProject = asyncHandler(async (req, res) => {
+  const project = await Project.findById(req.params.id);
 
-    const project = await Project.findById(req.params.id);
+  if (!project) {
+    return res.status(404).json({ message: "Projet introuvable" });
+  }
 
-    if (project) {
-        await Project.findByIdAndDelete(req.params.id);
-        res.status(200).json({ message: "Project has been deleted" });
-    } else {
-        res.status(404).json({ message: "Project not found" });
-    }
+  await Project.findByIdAndDelete(req.params.id);
+
+  res.status(200).json({ message: "Projet supprimé avec succès" });
 });
-
 
 module.exports = {
-    getAllProjects,
-    getProjectById,
-    createProject,
-    updateProject,
-    deleteProject,
+  getAllProjects,
+  getProjectById,
+  createProject,
+  updateProject,
+  deleteProject,
 };
